@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>India Weather</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&family=Inconsolata:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #f7f2ec;
+      --surface: #fdfaf6;
+      --border:  #e8ddd2;
+      --text:    #3b2f28;
+      --muted:   #9c8a7e;
+      --saffron: #e07b39;
+      --green:   #4e8c6e;
+      --navy:    #3d5a8a;
+      --radius:  22px;
+      --shadow:  0 8px 40px rgba(90,55,30,0.10);
+    }
+
+    html, body { min-height: 100%; }
+
+    body {
+      background: var(--bg);
+      font-family: 'Jost', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 52px 20px 60px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 65% 45% at 5%  15%, rgba(224,123,57,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 55% 55% at 95% 85%, rgba(78,140,110,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 70% 40% at 50% 50%, rgba(61,90,138,0.06) 0%, transparent 80%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.5;
+    }
+
+    .page { position: relative; z-index: 1; width: 100%; max-width: 1000px; }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 44px;
+      animation: fadeDown 0.7s ease both;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--saffron);
+      background: rgba(224,123,57,0.09);
+      border: 1px solid rgba(224,123,57,0.22);
+      padding: 5px 16px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+
+    .flag-dots { display: inline-flex; gap: 4px; align-items: center; }
+    .flag-dots span {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+    .fd1 { background: #FF9933; }
+    .fd2 { background: white; border: 1px solid #ccc; }
+    .fd3 { background: #138808; }
+
+    h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(36px, 7vw, 60px);
+      font-weight: 300;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      margin-bottom: 12px;
+    }
+
+    h1 em { font-style: italic; color: var(--saffron); }
+
+    .subtitle {
+      font-size: 13.5px;
+      color: var(--muted);
+      font-weight: 300;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Pills ── */
+    .city-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      justify-content: center;
+      margin-bottom: 40px;
+      animation: fadeDown 0.7s 0.1s ease both;
+    }
+
+    .city-pill {
+      font-family: 'Jost', sans-serif;
+      font-size: 12.5px;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      padding: 8px 18px;
+      border-radius: 100px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .city-pill:hover { border-color: var(--saffron); color: var(--saffron); background: rgba(224,123,57,0.06); }
+    .city-pill.active { background: var(--saffron); border-color: var(--saffron); color: white; }
+
+    .refresh-btn {
+      font-family: 'Jost', sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 8px 20px;
+      border-radius: 100px;
+      border: 1.5px solid var(--green);
+      background: rgba(78,140,110,0.07);
+      color: var(--green);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .refresh-btn:hover { background: var(--green); color: white; }
+    .refresh-btn svg { width: 12px; height: 12px; transition: transform 0.45s; }
+    .refresh-btn:hover svg { transform: rotate(180deg); }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    @media (max-width: 780px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 500px) { .grid { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 30px 26px 26px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 20px 60px rgba(90,55,30,0.15); }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .c0::before { background: linear-gradient(90deg, #e07b39, #f0aa7a); }
+    .c1::before { background: linear-gradient(90deg, #4e8c6e, #8dc4aa); }
+    .c2::before { background: linear-gradient(90deg, #3d5a8a, #7a9acf); }
+
+    .blob {
+      position: absolute;
+      bottom: -50px; right: -50px;
+      width: 170px; height: 170px;
+      border-radius: 50%;
+      opacity: 0.06;
+      pointer-events: none;
+    }
+    .c0 .blob { background: var(--saffron); }
+    .c1 .blob { background: var(--green); }
+    .c2 .blob { background: var(--navy); }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .city-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 25px;
+      font-weight: 400;
+      line-height: 1.1;
+    }
+
+    .state-tag {
+      font-family: 'Inconsolata', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .time-chip {
+      display: inline-block;
+      font-family: 'Inconsolata', monospace;
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      background: rgba(0,0,0,0.04);
+      border-radius: 100px;
+      padding: 3px 10px;
+      margin-top: 5px;
+    }
+
+    .emoji {
+      font-size: 48px;
+      line-height: 1;
+      filter: drop-shadow(0 3px 8px rgba(0,0,0,0.07));
+    }
+
+    .temp-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+
+    .temp {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 58px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .unit {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 26px;
+      font-weight: 300;
+      color: var(--muted);
+    }
+
+    .condition {
+      font-size: 13.5px;
+      color: var(--muted);
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      margin-bottom: 22px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-label {
+      font-family: 'Inconsolata', monospace;
+      font-size: 10px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .meta-value { font-size: 14.5px; font-weight: 500; color: var(--text); }
+
+    /* ── Loading ── */
+    .loading-wrap {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 72px 0;
+    }
+
+    .spinner-wrap { position: relative; width: 54px; height: 54px; }
+
+    .sp1 {
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      border-top-color: var(--saffron);
+      animation: spin 0.85s linear infinite;
+    }
+
+    .sp2 {
+      position: absolute;
+      top: 9px; left: 9px;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-bottom-color: var(--green);
+      animation: spin 1.3s linear infinite reverse;
+    }
+
+    .loading-txt {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    .loading-sub {
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      opacity: 0.6;
+    }
+
+    /* ── Error ── */
+    .error-card {
+      background: var(--surface);
+      border: 1px solid rgba(180,80,80,0.22);
+      border-radius: var(--radius);
+      padding: 30px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      animation: riseUp 0.5s ease both;
+    }
+    .error-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg,#c07070,#d4a0a0);
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .error-emoji { font-size: 34px; margin-bottom: 10px; }
+    .error-city  { font-family: 'Cormorant Garamond',serif; font-size: 22px; margin-bottom: 7px; }
+    .error-msg   { font-size: 13px; color: #b07070; font-weight: 300; }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 44px;
+      text-align: center;
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      color: var(--muted);
+      opacity: 0.65;
+      animation: fadeDown 1s 0.4s ease both;
+    }
+    .footer a { color: var(--saffron); text-decoration: none; }
+
+    /* ── Animations ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes riseUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card:nth-child(1) { animation: riseUp 0.55s 0.00s ease both; }
+    .card:nth-child(2) { animation: riseUp 0.55s 0.10s ease both; }
+    .card:nth-child(3) { animation: riseUp 0.55s 0.20s ease both; }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <div class="header">
+    <div class="badge">
+      <div class="flag-dots">
+        <span class="fd1"></span><span class="fd2"></span><span class="fd3"></span>
+      </div>
+      
+    </div>
+    <h1>Bharat ka<br/><em>mausam.</em></h1>
+    <p class="subtitle">Live weather across India &nbsp;·&nbsp; Promise.all &nbsp;·&nbsp; Open-Meteo API</p>
+  </div>
+
+  <div class="city-row" id="cityRow"></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="footer">
+    Data from <a href="https://open-meteo.com" target="_blank">open-meteo.com</a>
+    &nbsp;·&nbsp; No API key required &nbsp;·&nbsp; Free & open source
+  </div>
+
+</div>
+
+<script>
+// ─── Indian cities data ───────────────────────────────────────────────────────
+const CITIES = [
+  { name: 'New Delhi',  state: 'Delhi',          lat: 28.6139,  lon: 77.2090  },
+  { name: 'Mumbai',     state: 'Maharashtra',    lat: 19.0760,  lon: 72.8777  },
+  { name: 'Bengaluru',  state: 'Karnataka',      lat: 12.9716,  lon: 77.5946  },
+  { name: 'Chennai',    state: 'Tamil Nadu',     lat: 13.0827,  lon: 80.2707  },
+  { name: 'Kolkata',    state: 'West Bengal',    lat: 22.5726,  lon: 88.3639  },
+  { name: 'Hyderabad',  state: 'Telangana',      lat: 17.3850,  lon: 78.4867  },
+  { name: 'Jaipur',     state: 'Rajasthan',      lat: 26.9124,  lon: 75.7873  },
+  { name: 'Pune',       state: 'Maharashtra',    lat: 18.5204,  lon: 73.8567  },
+];
+
+let active = [0, 1, 2]; // indices of selected cities
+
+// ─── Decode WMO weather code → label + emoji ──────────────────────────────────
+function decode(code, isDay) {
+  const map = {
+    0:  { label: 'Clear Sky',           emoji: isDay ? '☀️' : '🌙' },
+    1:  { label: 'Mainly Clear',        emoji: isDay ? '🌤️' : '🌙' },
+    2:  { label: 'Partly Cloudy',       emoji: '⛅' },
+    3:  { label: 'Overcast',            emoji: '☁️' },
+    45: { label: 'Foggy',               emoji: '🌫️' },
+    48: { label: 'Freezing Fog',        emoji: '🌫️' },
+    51: { label: 'Light Drizzle',       emoji: '🌦️' },
+    53: { label: 'Drizzle',             emoji: '🌦️' },
+    55: { label: 'Heavy Drizzle',       emoji: '🌧️' },
+    61: { label: 'Light Rain',          emoji: '🌧️' },
+    63: { label: 'Rain',                emoji: '🌧️' },
+    65: { label: 'Heavy Rain',          emoji: '🌧️' },
+    71: { label: 'Light Snow',          emoji: '🌨️' },
+    73: { label: 'Snowfall',            emoji: '❄️'  },
+    75: { label: 'Heavy Snowfall',      emoji: '❄️'  },
+    80: { label: 'Rain Showers',        emoji: '🌦️' },
+    81: { label: 'Showers',             emoji: '🌧️' },
+    82: { label: 'Violent Showers',     emoji: '⛈️'  },
+    95: { label: 'Thunderstorm',        emoji: '⛈️'  },
+    96: { label: 'Thunderstorm + Hail', emoji: '🌩️' },
+    99: { label: 'Severe Thunderstorm', emoji: '🌩️' },
+  };
+  return map[code] ?? { label: 'Unknown', emoji: '🌡️' };
+}
+
+function windDir(deg) {
+  return ['N','NE','E','SE','S','SW','W','NW'][Math.round(deg / 45) % 8];
+}
+
+function nowIST() {
+  return new Date().toLocaleTimeString('en-IN', {
+    hour: '2-digit', minute: '2-digit',
+    timeZone: 'Asia/Kolkata', hour12: true
+  });
+}
+
+// ─── Fetch single city via Open-Meteo ────────────────────────────────────────
+async function fetchCity(city) {
+  const url =
+    `https://api.open-meteo.com/v1/forecast` +
+    `?latitude=${city.lat}&longitude=${city.lon}` +
+    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,` +
+    `is_day,weather_code,wind_speed_10m,wind_direction_10m` +
+    `&temperature_unit=celsius&wind_speed_unit=kmh&timezone=Asia%2FKolkata`;
+
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  return { city, current: data.current };
+}
+
+// ─── Render loading state ────────────────────────────────────────────────────
+function renderLoading() {
+  document.getElementById('grid').innerHTML = `
+    <div class="loading-wrap">
+      <div class="spinner-wrap">
+        <div class="sp1"></div>
+        <div class="sp2"></div>
+      </div>
+      <div class="loading-txt">Fetching weather data…</div>
+      <div class="loading-sub">Promise.all — ${active.length} cities simultaneously</div>
+    </div>`;
+}
+
+// ─── Render weather cards ────────────────────────────────────────────────────
+function renderCards(results) {
+  const colorCls = ['c0','c1','c2'];
+
+  document.getElementById('grid').innerHTML = results.map((r, i) => {
+    if (r.status === 'rejected') {
+      return `
+        <div class="error-card">
+          <div class="error-emoji">⚠️</div>
+          <div class="error-city">${r.city.name}</div>
+          <div class="error-msg">Could not load weather data.<br/>Please check your connection.</div>
+        </div>`;
+    }
+
+    const c   = r.current;
+    const { label, emoji } = decode(c.weather_code, c.is_day);
+    const temp   = Math.round(c.temperature_2m);
+    const feels  = Math.round(c.apparent_temperature);
+    const wind   = Math.round(c.wind_speed_10m);
+    const dir    = windDir(c.wind_direction_10m);
+    const hum    = c.relative_humidity_2m;
+
+    return `
+      <div class="card ${colorCls[i]}">
+        <div class="blob"></div>
+        <div class="card-top">
+          <div>
+            <div class="city-name">${r.city.name}</div>
+            <div class="state-tag">${r.city.state} · India</div>
+            <div class="time-chip">IST ${nowIST()}</div>
+          </div>
+          <div class="emoji">${emoji}</div>
+        </div>
+        <div class="temp-row">
+          <span class="temp">${temp}</span>
+          <span class="unit">°C</span>
+        </div>
+        <div class="condition">${label}</div>
+        <div class="meta-grid">
+          <div>
+            <div class="meta-label">Feels Like</div>
+            <div class="meta-value">${feels}°C</div>
+          </div>
+          <div>
+            <div class="meta-label">Humidity</div>
+            <div class="meta-value">${hum}%</div>
+          </div>
+          <div>
+            <div class="meta-label">Wind Speed</div>
+            <div class="meta-value">${wind} km/h</div>
+          </div>
+          <div>
+            <div class="meta-label">Wind Dir</div>
+            <div class="meta-value">${dir}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Main: fetch all 3 cities with Promise.all ────────────────────────────────
+async function fetchWeather() {
+  renderLoading();
+
+  const selected = active.map(i => CITIES[i]);
+
+  // ✅ Promise.all — fetch all simultaneously, not one by one
+  const settled = await Promise.allSettled(selected.map(city => fetchCity(city)));
+
+  const results = settled.map((res, i) =>
+    res.status === 'fulfilled'
+      ? { status: 'fulfilled', city: selected[i], current: res.value.current }
+      : { status: 'rejected',  city: selected[i] }
+  );
+
+  renderCards(results);
+}
+
+// ─── Build city selector pills ────────────────────────────────────────────────
+function buildPills() {
+  const row = document.getElementById('cityRow');
+  row.innerHTML = '';
+
+  CITIES.forEach((city, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'city-pill' + (active.includes(i) ? ' active' : '');
+    btn.textContent = city.name;
+    btn.onclick = () => {
+      if (active.includes(i)) {
+        if (active.length <= 1) return; // keep at least 1
+        active = active.filter(x => x !== i);
+      } else {
+        if (active.length >= 3) active.shift(); // max 3
+        active.push(i);
+      }
+      buildPills();
+      fetchWeather();
+    };
+    row.appendChild(btn);
+  });
+
+  // Refresh button
+  const rb = document.createElement('button');
+  rb.className = 'refresh-btn';
+  rb.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <polyline points="23 4 23 10 17 10"/>
+      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+    </svg> Refresh`;
+  rb.onclick = fetchWeather;
+  row.appendChild(rb);
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+buildPills();
+fetchWeather();
+</script>
+</body>
+</html>
